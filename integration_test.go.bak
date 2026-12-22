@@ -1,0 +1,98 @@
+package tmp
+
+import (
+	"os"
+	"reflect"
+	"testing"
+	"time"
+
+	"codeberg.org/tealeg/xlsx/v4"
+)
+
+type parsedRow struct {
+	A int
+	B string
+	C float64
+	D time.Time
+	E *string
+	F *int
+}
+
+func strPtr(s string) *string { return &s }
+func intPtr(n int) *int      { return &n }
+
+func findFile(t *testing.T, name string) string {
+	t.Helper()
+	for _, p := range []string{name, "../" + name} {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	t.Fatalf("cannot find %s", name)
+	return ""
+}
+
+func expectedRows() []parsedRow {
+	return []parsedRow{
+		{A: 1, B: "foo", C: 1.2, D: time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), E: strPtr("fizz")},
+		{A: 2, B: "bar", C: 3.4, D: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), F: intPtr(1)},
+	}
+}
+
+func checkRows(t *testing.T, name string, got []parsedRow) {
+	t.Helper()
+	for _, r := range got {
+		t.Logf("%s: A=%d B=%q C=%v D=%s E=%v F=%v", name, r.A, r.B, r.C, r.D.Format(time.RFC3339), ptrStr(r.E), ptrInt(r.F))
+	}
+	want := expectedRows()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%s: got %+v, want %+v", name, got, want)
+	}
+}
+
+func ptrStr(p *string) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
+func ptrInt(p *int) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
+func TestParseSampleAExcel(t *testing.T) {
+	wb, err := xlsx.OpenFile(findFile(t, "testdata/sampleA.xlsx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := ParseSheet1Rows(wb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []parsedRow
+	for _, r := range rows {
+		got = append(got, parsedRow(r))
+	}
+	checkRows(t, "sampleA.xlsx", got)
+}
+
+func TestParseSampleBCSV(t *testing.T) {
+	f, err := os.Open(findFile(t, "testdata/sampleB.csv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	rows, err := ParseSampleBRows(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []parsedRow
+	for _, r := range rows {
+		got = append(got, parsedRow(r))
+	}
+	checkRows(t, "sampleB.csv", got)
+}
