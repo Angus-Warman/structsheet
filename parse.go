@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode"
@@ -20,22 +21,31 @@ type Sheet struct {
 	Columns    []Column
 }
 
-// Parse reads an Excel workbook and returns the inferred sheet schemas.
-func Parse(path string) ([]*Sheet, error) {
+func Parse(path string) ([]Sheet, error) {
+	ext := filepath.Ext(path)
+
+	switch ext {
+	case ".xlsx":
+		return ParseExcel(path)
+	}
+
+	return nil, fmt.Errorf("ext %v not handled", ext)
+}
+
+// ParseExcel reads an Excel workbook and returns the inferred sheet schemas.
+func ParseExcel(path string) ([]Sheet, error) {
 	wb, err := xlsx.OpenFile(path)
 	if err != nil {
 		return nil, err
 	}
-	var sheets []*Sheet
+	var sheets []Sheet
 	types := map[string]bool{}
 	for _, sh := range wb.Sheets {
-		s, err := inspect(sh, types)
+		s, err := processExcelSheet(sh, types)
 		if err != nil {
 			return nil, err
 		}
-		if s == nil {
-			continue
-		}
+
 		sheets = append(sheets, s)
 	}
 	if len(sheets) == 0 {
@@ -90,30 +100,31 @@ func merge(a, b string) string {
 	return "string"
 }
 
-func inspect(sh *xlsx.Sheet, types map[string]bool) (*Sheet, error) {
+func processExcelSheet(sh *xlsx.Sheet, types map[string]bool) (Sheet, error) {
+	var zero Sheet
 	if sh.MaxRow == 0 {
-		return nil, nil
+		return zero, nil
 	}
-	out := &Sheet{Name: sh.Name, Type: ident(sh.Name+" Row", types)}
+	out := Sheet{Name: sh.Name, Type: ident(sh.Name+" Row", types)}
 	fields, headers := map[string]bool{}, map[string]bool{}
 	for col := 0; col < sh.MaxCol; col++ {
 		head, err := sh.Cell(0, col)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
 		h := strings.TrimSpace(head.Value)
 		if h == "" {
 			continue
 		}
 		if headers[h] {
-			return nil, fmt.Errorf("sheet %q: duplicate header %q", sh.Name, h)
+			return zero, fmt.Errorf("sheet %q: duplicate header %q", sh.Name, h)
 		}
 		headers[h] = true
 		c := Column{Header: h, Field: ident(h, fields)}
 		for row := 1; row < sh.MaxRow; row++ {
 			cell, err := sh.Cell(row, col)
 			if err != nil {
-				return nil, err
+				return zero, err
 			}
 			if strings.TrimSpace(cell.Value) == "" {
 				c.Optional = true
@@ -127,7 +138,7 @@ func inspect(sh *xlsx.Sheet, types map[string]bool) (*Sheet, error) {
 		out.Columns = append(out.Columns, c)
 	}
 	if len(out.Columns) == 0 {
-		return nil, nil
+		return zero, nil
 	}
 	return out, nil
 }

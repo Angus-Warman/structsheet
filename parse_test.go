@@ -7,7 +7,7 @@ import (
 )
 
 func TestParseSample(t *testing.T) {
-	expected := []*Sheet{
+	expected := []Sheet{
 		{
 			Name: "Sheet1",
 			Type: "Sheet1Row",
