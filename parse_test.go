@@ -22,7 +22,7 @@ func TestParseSample(t *testing.T) {
 		},
 	}
 
-	actual, err := Parse("testdata/sample.xlsx")
+	actual, err := Parse("testdata/sampleA.xlsx")
 	stf.Require(t, err, nil)
 	stf.Require(t, len(actual), 1)
 
@@ -38,8 +38,8 @@ func TestParseSample(t *testing.T) {
 func TestParseCSV(t *testing.T) {
 	expected := []Sheet{
 		{
-			Name: "sample",
-			Type: "SampleRow",
+			Name: "sampleB",
+			Type: "SampleBRow",
 			Columns: []Column{
 				{Header: "A", Field: "A", Type: "int", Optional: false},
 				{Header: "B", Field: "B", Type: "string", Optional: false},
@@ -51,7 +51,7 @@ func TestParseCSV(t *testing.T) {
 		},
 	}
 
-	actual, err := Parse("testdata/sample.csv")
+	actual, err := Parse("testdata/sampleB.csv")
 	stf.Require(t, err, nil)
 	stf.Require(t, len(actual), 1)
 
