@@ -1,8 +1,11 @@
 module github.com/Angus-Warman/structsheet
 
-go 1.25.0
+go 1.27.0
 
-require codeberg.org/tealeg/xlsx/v4 v4.1.2
+require (
+	codeberg.org/tealeg/xlsx/v4 v4.1.2
+	github.com/Angus-Warman/stf v0.0.4
+)
 
 require (
 	github.com/frankban/quicktest v1.14.6 // indirect
