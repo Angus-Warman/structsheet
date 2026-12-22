@@ -12,7 +12,7 @@ import (
 var source string
 
 func generate(in, out, pkg string) error {
-	sheets, err := ParseExcel(in)
+	sheets, err := Parse(in)
 	if err != nil {
 		return err
 	}
