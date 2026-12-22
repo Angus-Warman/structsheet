@@ -5,9 +5,9 @@ import (
 	_ "embed"
 	"fmt"
 	"go/format"
-	"os"
+	"html/template"
 	"path/filepath"
-	"text/template"
+	"strings"
 )
 
 //go:embed excelCode.tmpl
@@ -27,7 +27,7 @@ func generateSourceCode(sourceFile, pkg string) ([]byte, error) {
 	data := map[string]any{"Package": pkg, "Sheets": sheets}
 
 	var tmpl *template.Template
-	switch filepath.Ext(sourceFile) {
+	switch strings.ToLower(filepath.Ext(sourceFile)) {
 	case ".xlsx":
 		tmpl = excelTmpl
 	case ".csv":
@@ -47,12 +47,4 @@ func generateSourceCode(sourceFile, pkg string) ([]byte, error) {
 	}
 
 	return sourceCode, nil
-}
-
-func generate(sourceFile, out, pkg string) error {
-	sourceCode, err := generateSourceCode(sourceFile, pkg)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(out, sourceCode, 0o644)
 }
