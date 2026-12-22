@@ -49,7 +49,7 @@ func Parse{{.Type}}s(r io.Reader) ([]{{.Type}}, error) {
 {{- range $i, $c := .Columns}}
 		if col := cols[{{$i}}]; col < len(row) && strings.TrimSpace(row[col]) != "" {
 			s := strings.TrimSpace(row[col])
-			x, err := {{if eq .Type "int"}}csvInt(s){{else if eq .Type "float64"}}strconv.ParseFloat(s, 64){{else if eq .Type "bool"}}strconv.ParseBool(s){{else if eq .Type "time.Time"}}csvTime(s){{else}}row[col], error(nil){{end}}
+			x, err := {{if eq .Type "int"}}csvInt(s){{else if eq .Type "float64"}}strconv.ParseFloat(s, 64){{else if eq .Type "bool"}}strconv.ParseBool(s){{else if eq .Type "time.Time"}}csvTime(s){{else}}s, error(nil){{end}}
 			if err != nil {
 				return nil, fmt.Errorf("row %d column %q: %w", rowIdx+2, {{printf "%q" .Header}}, err)
 			}

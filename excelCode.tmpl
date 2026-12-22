@@ -83,7 +83,7 @@ var _, _, _ = xlsxInt, xlsxBool, math.Trunc
 
 func xlsxInt(c *xlsx.Cell) (int, error) {
 	if n, err := strconv.ParseInt(c.Value, 10, 64); err == nil {
-		return n, nil
+		return int(n), nil
 	}
 	f, err := c.Float()
 	if err != nil || f != math.Trunc(f) || math.Abs(f) >= 1<<53 {

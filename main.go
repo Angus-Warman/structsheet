@@ -9,7 +9,7 @@ import (
 
 func main() {
 	search := flag.String("search", ".", "start searching from this folder")
-	pkg := flag.String("pkg", "main", "package name")
+	pkg := flag.String("pkg", "data", "package name")
 	flag.Parse()
 
 	if err := run(*search, *pkg); err != nil {

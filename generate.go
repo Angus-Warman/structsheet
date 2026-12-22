@@ -5,7 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"go/format"
-	"html/template"
+	"text/template"
 	"path/filepath"
 	"strings"
 )
