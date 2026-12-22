@@ -3,23 +3,12 @@ package tmp
 import (
 	"os"
 	"reflect"
+	"sort"
 	"testing"
 	"time"
 
 	"codeberg.org/tealeg/xlsx/v4"
 )
-
-type parsedRow struct {
-	A int
-	B string
-	C float64
-	D time.Time
-	E *string
-	F *int
-}
-
-func strPtr(s string) *string { return &s }
-func intPtr(n int) *int      { return &n }
 
 func findFile(t *testing.T, name string) string {
 	t.Helper()
@@ -32,36 +21,57 @@ func findFile(t *testing.T, name string) string {
 	return ""
 }
 
-func expectedRows() []parsedRow {
-	return []parsedRow{
-		{A: 1, B: "foo", C: 1.2, D: time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), E: strPtr("fizz")},
-		{A: 2, B: "bar", C: 3.4, D: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), F: intPtr(1)},
+func fieldsOf(t *testing.T, rows any) []map[string]any {
+	t.Helper()
+	v := reflect.ValueOf(rows)
+	if v.Kind() != reflect.Slice {
+		t.Fatalf("expected slice, got %T", rows)
+	}
+	out := make([]map[string]any, v.Len())
+	for i := 0; i < v.Len(); i++ {
+		r := v.Index(i)
+		rt := r.Type()
+		m := make(map[string]any, r.NumField())
+		for j := 0; j < r.NumField(); j++ {
+			f := r.Field(j)
+			if f.Kind() == reflect.Pointer {
+				if f.IsNil() {
+					m[rt.Field(j).Name] = nil
+				} else {
+					m[rt.Field(j).Name] = f.Elem().Interface()
+				}
+			} else {
+				m[rt.Field(j).Name] = f.Interface()
+			}
+		}
+		out[i] = m
+	}
+	return out
+}
+
+func expectedRows() []map[string]any {
+	return []map[string]any{
+		{"A": 1, "B": "foo", "C": 1.2, "D": time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), "E": "fizz", "F": nil, "G": true},
+		{"A": 2, "B": "bar", "C": 3.4, "D": time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), "E": nil, "F": 1, "G": false},
 	}
 }
 
-func checkRows(t *testing.T, name string, got []parsedRow) {
+func checkRows(t *testing.T, name string, got []map[string]any) {
 	t.Helper()
-	for _, r := range got {
-		t.Logf("%s: A=%d B=%q C=%v D=%s E=%v F=%v", name, r.A, r.B, r.C, r.D.Format(time.RFC3339), ptrStr(r.E), ptrInt(r.F))
+	for _, row := range got {
+		keys := make([]string, 0, len(row))
+		for k := range row {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			t.Logf("%s: %s=%v", name, k, row[k])
+		}
 	}
 	want := expectedRows()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("%s: got %+v, want %+v", name, got, want)
 	}
-}
-
-func ptrStr(p *string) any {
-	if p == nil {
-		return nil
-	}
-	return *p
-}
-
-func ptrInt(p *int) any {
-	if p == nil {
-		return nil
-	}
-	return *p
 }
 
 func TestParseSampleAExcel(t *testing.T) {
@@ -73,11 +83,7 @@ func TestParseSampleAExcel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []parsedRow
-	for _, r := range rows {
-		got = append(got, parsedRow(r))
-	}
-	checkRows(t, "sampleA.xlsx", got)
+	checkRows(t, "sampleA.xlsx", fieldsOf(t, rows))
 }
 
 func TestParseSampleBCSV(t *testing.T) {
@@ -90,9 +96,5 @@ func TestParseSampleBCSV(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []parsedRow
-	for _, r := range rows {
-		got = append(got, parsedRow(r))
-	}
-	checkRows(t, "sampleB.csv", got)
+	checkRows(t, "sampleB.csv", fieldsOf(t, rows))
 }
