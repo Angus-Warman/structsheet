@@ -12,12 +12,12 @@ func TestParseSample(t *testing.T) {
 			Name: "Sheet1",
 			Type: "Sheet1Row",
 			Columns: []Column{
-				{Header: "A", Field: "A", Type: "int64", Optional: false},
+				{Header: "A", Field: "A", Type: "int", Optional: false},
 				{Header: "B", Field: "B", Type: "string", Optional: false},
 				{Header: "C", Field: "C", Type: "float64", Optional: false},
 				{Header: "D", Field: "D", Type: "time.Time", Optional: false},
 				{Header: "E", Field: "E", Type: "string", Optional: true},
-				{Header: "F", Field: "F", Type: "int64", Optional: true},
+				{Header: "F", Field: "F", Type: "int", Optional: true},
 			},
 		},
 	}

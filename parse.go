@@ -73,7 +73,7 @@ func kind(c *xlsx.Cell) string {
 	case c.Type() == xlsx.CellTypeNumeric:
 		f, err := c.Float()
 		if err == nil && f == math.Trunc(f) && math.Abs(f) < 1<<53 {
-			return "int64"
+			return "int"
 		}
 		return "float64"
 	}
@@ -84,7 +84,7 @@ func merge(a, b string) string {
 	switch {
 	case a == "" || a == b:
 		return b
-	case a == "int64" && b == "float64", a == "float64" && b == "int64":
+	case a == "int" && b == "float64", a == "float64" && b == "int":
 		return "float64"
 	}
 	return "string"

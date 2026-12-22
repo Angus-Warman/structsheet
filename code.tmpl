@@ -40,7 +40,7 @@ func Parse{{.Type}}s(wb *xlsx.File) ([]{{.Type}}, error) {
 		}
 {{- range $i, $c := .Columns}}
 		if c := cells[{{$i}}]; strings.TrimSpace(c.Value) != "" {
-			x, err := {{if eq .Type "int64"}}xlsxInt(c){{else if eq .Type "float64"}}c.Float(){{else if eq .Type "bool"}}xlsxBool(c){{else if eq .Type "time.Time"}}c.GetTime(false){{else}}c.Value, error(nil){{end}}
+			x, err := {{if eq .Type "int"}}xlsxInt(c){{else if eq .Type "float64"}}c.Float(){{else if eq .Type "bool"}}xlsxBool(c){{else if eq .Type "time.Time"}}c.GetTime(false){{else}}c.Value, error(nil){{end}}
 			if err != nil {
 				return nil, fmt.Errorf("sheet %q row %d column %q: %w", sh.Name, row+1, {{printf "%q" .Header}}, err)
 			}
@@ -81,7 +81,7 @@ func xlsxHeader(wb *xlsx.File, name string, headers ...string) (*xlsx.Sheet, []i
 // Not every workbook uses every helper.
 var _, _, _ = xlsxInt, xlsxBool, math.Trunc
 
-func xlsxInt(c *xlsx.Cell) (int64, error) {
+func xlsxInt(c *xlsx.Cell) (int, error) {
 	if n, err := strconv.ParseInt(c.Value, 10, 64); err == nil {
 		return n, nil
 	}
@@ -89,7 +89,7 @@ func xlsxInt(c *xlsx.Cell) (int64, error) {
 	if err != nil || f != math.Trunc(f) || math.Abs(f) >= 1<<53 {
 		return 0, fmt.Errorf("%q is not an integer", c.Value)
 	}
-	return int64(f), nil
+	return int(f), nil
 }
 
 func xlsxBool(c *xlsx.Cell) (bool, error) {
