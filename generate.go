@@ -9,28 +9,30 @@ import (
 )
 
 //go:embed code.tmpl
-var source string
+var templateSource string
+var codeTemplate = template.Must(template.New("code").Parse(templateSource))
 
-func generate(in, out, pkg string) error {
-	sheets, err := Parse(in)
+func generate(sourceFile, out, pkg string) error {
+	sheets, err := Parse(sourceFile)
+
 	if err != nil {
 		return err
 	}
-	usesTime := false
-	for _, s := range sheets {
-		for _, c := range s.Columns {
-			usesTime = usesTime || c.Type == "time.Time"
-		}
-	}
+
+	data := map[string]any{"Package": pkg, "Sheets": sheets}
+
 	var buf bytes.Buffer
-	err = template.Must(template.New("code").Parse(source)).Execute(&buf,
-		map[string]any{"Package": pkg, "Sheets": sheets, "Time": usesTime})
+	err = codeTemplate.Execute(&buf, data)
+
 	if err != nil {
 		return err
 	}
-	code, err := format.Source(buf.Bytes())
+
+	sourceCode, err := format.Source(buf.Bytes())
+
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(out, code, 0o644)
+
+	return os.WriteFile(out, sourceCode, 0o644)
 }
