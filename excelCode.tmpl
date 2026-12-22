@@ -20,12 +20,12 @@ type {{.Type}} struct {
 
 // Parse{{.Type}}s reads sheet {{printf "%q" .Name}}, matching columns by header.
 func Parse{{.Type}}s(wb *xlsx.File) ([]{{.Type}}, error) {
-	sh, cols, err := xlsxHeader(wb, {{printf "%q" .Name}}{{range .Columns}}, {{printf "%q" .Header}}{{end}})
+	sh, cols, err := xlsxHeader(wb, {{printf "%q" .Name}}, {{.HeaderRow}}, {{.StartCol}}{{range .Columns}}, {{printf "%q" .Header}}{{end}})
 	if err != nil {
 		return nil, err
 	}
 	var out []{{.Type}}
-	for row := 1; row < sh.MaxRow; row++ {
+	for row := {{.HeaderRow}} + 1; row < sh.MaxRow; row++ {
 		var v {{.Type}}
 		var cells [{{len .Columns}}]*xlsx.Cell
 		blank := true
@@ -54,14 +54,14 @@ func Parse{{.Type}}s(wb *xlsx.File) ([]{{.Type}}, error) {
 	return out, nil
 }
 {{end}}
-func xlsxHeader(wb *xlsx.File, name string, headers ...string) (*xlsx.Sheet, []int, error) {
+func xlsxHeader(wb *xlsx.File, name string, headerRow, startCol int, headers ...string) (*xlsx.Sheet, []int, error) {
 	sh, ok := wb.Sheet[name]
 	if !ok {
 		return nil, nil, fmt.Errorf("missing sheet %q", name)
 	}
 	found := map[string]int{}
-	for col := 0; col < sh.MaxCol; col++ {
-		c, err := sh.Cell(0, col)
+	for col := startCol; col < sh.MaxCol; col++ {
+		c, err := sh.Cell(headerRow, col)
 		if err != nil {
 			return nil, nil, err
 		}

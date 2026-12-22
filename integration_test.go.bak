@@ -79,11 +79,16 @@ func TestParseSampleAExcel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := ParseSheet1Rows(wb)
+	cleanRows, err := ParseCleanRows(wb)
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkRows(t, "sampleA.xlsx", fieldsOf(t, rows))
+	checkRows(t, "sampleA.xlsx Clean", fieldsOf(t, cleanRows))
+	noisyRows, err := ParseNoisyRows(wb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkRows(t, "sampleA.xlsx Noisy", fieldsOf(t, noisyRows))
 }
 
 func TestParseSampleBCSV(t *testing.T) {

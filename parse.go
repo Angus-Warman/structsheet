@@ -20,8 +20,9 @@ type Column struct {
 }
 
 type Sheet struct {
-	Name, Type string
-	Columns    []Column
+	Name, Type          string
+	HeaderRow, StartCol int
+	Columns             []Column
 }
 
 func Parse(path string) ([]Sheet, error) {
@@ -103,9 +104,23 @@ func ident(s string, used map[string]bool) string {
 	return name
 }
 
+func isBoolCell(c *xlsx.Cell) bool {
+	if c.Type() == xlsx.CellTypeBool {
+		return true
+	}
+	if c.Type() != xlsx.CellTypeNumeric {
+		return false
+	}
+	if strings.Contains(c.NumFmt, `"TRUE"`) && strings.Contains(c.NumFmt, `"FALSE"`) {
+		return true
+	}
+	f := strings.ToUpper(strings.TrimSpace(c.Formula()))
+	return f == "TRUE()" || f == "FALSE()"
+}
+
 func kind(c *xlsx.Cell) string {
 	switch {
-	case c.Type() == xlsx.CellTypeBool:
+	case isBoolCell(c):
 		return "bool"
 	case c.Type() == xlsx.CellTypeNumeric && c.IsTime():
 		return "time.Time"
@@ -151,15 +166,52 @@ func merge(a, b string) string {
 	return "string"
 }
 
+func filledCellsInRow(sh *xlsx.Sheet, row int) int {
+	n := 0
+	for col := 0; col < sh.MaxCol; col++ {
+		cell, err := sh.Cell(row, col)
+		if err != nil {
+			continue
+		}
+		if strings.TrimSpace(cell.Value) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func findHeaderRow(sh *xlsx.Sheet) (int, int, bool) {
+	for row := 0; row+1 < sh.MaxRow; row++ {
+		cur := filledCellsInRow(sh, row)
+		if cur == 0 || filledCellsInRow(sh, row+1) > cur {
+			continue
+		}
+		for col := 0; col < sh.MaxCol; col++ {
+			cell, err := sh.Cell(row, col)
+			if err != nil {
+				continue
+			}
+			if strings.TrimSpace(cell.Value) != "" {
+				return row, col, true
+			}
+		}
+	}
+	return 0, 0, false
+}
+
 func processExcelSheet(sh *xlsx.Sheet, types map[string]bool) (Sheet, error) {
 	var zero Sheet
 	if sh.MaxRow == 0 {
 		return zero, nil
 	}
-	out := Sheet{Name: sh.Name, Type: ident(sh.Name+" Row", types)}
+	headerRow, startCol, ok := findHeaderRow(sh)
+	if !ok {
+		return zero, nil
+	}
+	out := Sheet{Name: sh.Name, Type: ident(sh.Name+" Row", types), HeaderRow: headerRow, StartCol: startCol}
 	fields, headers := map[string]bool{}, map[string]bool{}
-	for col := 0; col < sh.MaxCol; col++ {
-		head, err := sh.Cell(0, col)
+	for col := startCol; col < sh.MaxCol; col++ {
+		head, err := sh.Cell(headerRow, col)
 		if err != nil {
 			return zero, err
 		}
@@ -172,7 +224,7 @@ func processExcelSheet(sh *xlsx.Sheet, types map[string]bool) (Sheet, error) {
 		}
 		headers[h] = true
 		c := Column{Header: h, Field: ident(h, fields)}
-		for row := 1; row < sh.MaxRow; row++ {
+		for row := headerRow + 1; row < sh.MaxRow; row++ {
 			cell, err := sh.Cell(row, col)
 			if err != nil {
 				return zero, err
