@@ -8,27 +8,37 @@ import (
 	"text/template"
 )
 
-//go:embed code.tmpl
-var templateSource string
-var codeTemplate = template.Must(template.New("code").Parse(templateSource))
+//go:embed excelCode.tmpl
+var excelTmplSrc string
+var excelTmpl = template.Must(template.New("code").Parse(excelTmplSrc))
 
-func generate(sourceFile, out, pkg string) error {
+func generateSourceCode(sourceFile, pkg string) ([]byte, error) {
 	sheets, err := Parse(sourceFile)
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	data := map[string]any{"Package": pkg, "Sheets": sheets}
 
 	var buf bytes.Buffer
-	err = codeTemplate.Execute(&buf, data)
+	err = excelTmpl.Execute(&buf, data)
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	sourceCode, err := format.Source(buf.Bytes())
+
+	if err != nil {
+		return nil, err
+	}
+
+	return sourceCode, nil
+}
+
+func generate(sourceFile, out, pkg string) error {
+	sourceCode, err := generateSourceCode(sourceFile, pkg)
 
 	if err != nil {
 		return err
