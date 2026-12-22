@@ -20,6 +20,30 @@ type Sheet struct {
 	Columns    []Column
 }
 
+// Parse reads an Excel workbook and returns the inferred sheet schemas.
+func Parse(path string) ([]*Sheet, error) {
+	wb, err := xlsx.OpenFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var sheets []*Sheet
+	types := map[string]bool{}
+	for _, sh := range wb.Sheets {
+		s, err := inspect(sh, types)
+		if err != nil {
+			return nil, err
+		}
+		if s == nil {
+			continue
+		}
+		sheets = append(sheets, s)
+	}
+	if len(sheets) == 0 {
+		return nil, fmt.Errorf("no sheets with a header row")
+	}
+	return sheets, nil
+}
+
 // ident turns arbitrary text into a unique exported Go identifier.
 func ident(s string, used map[string]bool) string {
 	var b strings.Builder
